@@ -20,7 +20,6 @@
   - `go build ./...` / `go run .`
   - `go test --race ./...` (CI test command)
   - Single package/test: `go test ./http -run TestName` (use `./...` or specific package path).
-  - Lint: `golangci-lint run` (`.golangci.yml`, v2, default standard + `gocritic`, `govet`, `revive`; `frontend/` excluded).
 - Frontend (run in `frontend/`):
   - `pnpm install --frozen-lockfile`
   - `pnpm run dev` — Vite dev server; proxies `/api` to `http://127.0.0.1:8080` and `/api/command` WS to `ws://127.0.0.1:8080`.
