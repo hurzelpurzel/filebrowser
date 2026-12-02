@@ -2,6 +2,7 @@ package fbhttp
 
 import (
 	"bytes"
+	"fmt"
 	"io"
 	"net/http"
 	"regexp"
@@ -38,6 +39,8 @@ var subtitleHandler = withUser(func(w http.ResponseWriter, r *http.Request, d *d
 	return subtitleFileHandler(w, r, file)
 })
 
+const maxSubtitleSize = 10 * 1024 * 1024 // 10 MB
+
 func subtitleFileHandler(w http.ResponseWriter, r *http.Request, file *files.FileInfo) (int, error) {
 	// if its not a subtitle file, reject
 	if !files.IsSupportedSubtitle(file.Name) {
@@ -50,16 +53,21 @@ func subtitleFileHandler(w http.ResponseWriter, r *http.Request, file *files.Fil
 	}
 	defer fd.Close()
 
+	// Read the subtitle with a size cap to avoid memory exhaustion.
+	content, err := io.ReadAll(io.LimitReader(fd, maxSubtitleSize+1))
+	if err != nil {
+		return http.StatusInternalServerError, err
+	}
+	if len(content) > maxSubtitleSize {
+		return http.StatusRequestEntityTooLarge, fmt.Errorf("subtitle file too large")
+	}
+
 	// load subtitle for conversion to vtt
 	var sub *astisub.Subtitles
 	if strings.HasSuffix(file.Name, ".srt") {
-		content, readErr := io.ReadAll(fd)
-		if readErr != nil {
-			return http.StatusInternalServerError, readErr
-		}
 		sub, err = astisub.ReadFromSRT(bytes.NewReader(normalizeSRTLineBreaks(content)))
 	} else if strings.HasSuffix(file.Name, ".ass") || strings.HasSuffix(file.Name, ".ssa") {
-		sub, err = astisub.ReadFromSSA(fd)
+		sub, err = astisub.ReadFromSSA(bytes.NewReader(content))
 	}
 	if err != nil {
 		return http.StatusInternalServerError, err
@@ -73,7 +81,7 @@ func subtitleFileHandler(w http.ResponseWriter, r *http.Request, file *files.Fil
 
 	// serve vtt file directly
 	if sub == nil {
-		http.ServeContent(w, r, file.Name, file.ModTime, fd)
+		http.ServeContent(w, r, file.Name, file.ModTime, bytes.NewReader(content))
 		return 0, nil
 	}
 

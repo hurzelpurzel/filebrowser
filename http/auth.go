@@ -3,6 +3,7 @@ package fbhttp
 import (
 	"encoding/json"
 	"errors"
+	"fmt"
 	"log"
 	"net/http"
 	"os"
@@ -228,6 +229,9 @@ var signupHandler = func(w http.ResponseWriter, r *http.Request, d *data) (int, 
 	derivedScope, err := d.settings.CreateUserHome(user, d.server.Root, false)
 	if err != nil {
 		return http.StatusInternalServerError, err
+	}
+	if !derivedScope && user.Scope == "/" {
+		return http.StatusForbidden, fmt.Errorf("signup is not allowed when the default scope is the server root")
 	}
 
 	log.Printf("new user: %s, home dir: [%s].", user.Username, user.Scope)

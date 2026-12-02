@@ -152,7 +152,12 @@ func resourcePostHandler(fileCache FileCache) handleFunc {
 			ReadHeader: d.server.TypeDetectionByHeader,
 			Checker:    d,
 		})
-		if err == nil {
+		existed := err == nil
+		if existed {
+			if file.IsDir {
+				return http.StatusBadRequest, nil
+			}
+
 			if r.URL.Query().Get("override") != "true" {
 				return http.StatusConflict, nil
 			}
@@ -179,8 +184,10 @@ func resourcePostHandler(fileCache FileCache) handleFunc {
 			return nil
 		}, "upload", r.URL.Path, "", d.user)
 
-		if err != nil {
-			_ = d.user.Fs.RemoveAll(r.URL.Path)
+		if err != nil && !existed {
+			if info, statErr := d.user.Fs.Stat(r.URL.Path); statErr == nil && !info.IsDir() {
+				_ = d.user.Fs.Remove(r.URL.Path)
+			}
 		}
 
 		return errToStatus(err), err
