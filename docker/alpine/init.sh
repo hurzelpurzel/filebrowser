@@ -4,7 +4,7 @@ set -e
 
 # Ensure configuration exists
 if [ ! -f "/config/settings.json" ]; then
-  cp -a /defaults/settings.json /config/settings.json
+  cp /defaults/settings.json /config/settings.json
 fi
 
 # Extract config file path from arguments
@@ -26,10 +26,10 @@ for arg in "$@"; do
   esac
 done
 
-# If no config argument is provided, set the default and add it to the args                                                                 
-if [ -z "$config_file" ]; then 
-  config_file="/config/settings.json"                                                                                                                                                                                                 
-  set -- --config=/config/settings.json "$@"                                                                                                       
-fi                                                                                                                                                                                                                                                                                                                                                             
+# If no config argument is provided, set the default and add it to the args
+if [ -z "$config_file" ]; then
+  config_file="/config/settings.json"
+  set -- --config=/config/settings.json "$@"
+fi
 
 exec filebrowser "$@"
